@@ -1,6 +1,7 @@
 {
   "name": "ns-blood-edge",
   "version": "0.1.0",
+  "license": "MIT",
   "private": true,
   "main": "app/start.ts",
   "dependencies": {

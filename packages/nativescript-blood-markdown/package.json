@@ -3,10 +3,15 @@
   "version": "0.1.0",
   "description": "Experimental NativeScript plugin whose core is written in Blood",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/NathanWalker/ns-blood.git",
+    "directory": "packages/nativescript-blood-markdown"
+  },
   "type": "module",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
-  "files": ["dist", "platforms"],
+  "files": ["dist", "platforms", "THIRD-PARTY-LICENSES.md"],
   "scripts": { "build": "tsc -p tsconfig.json" },
   "nativescript": { "platforms": { "ios": "9.1.0", "android": "9.1.0" } }
 }

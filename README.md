@@ -113,6 +113,7 @@ scripts/build-native.sh packages/nativescript-blood-fuzzy nsfuzzy BloodFuzzy blo
 Then `blood test .` in a plugin's `native` folder, and in `bench`: `npm install`, `node check.mjs`
 for correctness, and `node node.mjs` for timings. `python3 docs/build.py` rebuilds the results page.
 
-## Licenses
+## License
 
-`THIRD-PARTY-LICENSES.md` covers the Blood code compiled into the binaries and the bench documents.
+[MIT](LICENSE). The binaries include Blood code and the bench data includes Blood documentation, under
+the terms in [THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md).

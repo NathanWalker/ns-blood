@@ -1,1 +1,1 @@
-{"name":"ns-blood-bench","private":true,"type":"module","dependencies":{"@leeoniya/ufuzzy":"^1.0.19","fuzzysort":"^4.1.0","fzf":"^0.5.2","markdown-it":"^15.2.1","marked":"^18.4.4"}}
+{"name":"ns-blood-bench","license":"MIT","private":true,"type":"module","dependencies":{"@leeoniya/ufuzzy":"^1.0.19","fuzzysort":"^4.1.0","fzf":"^0.5.2","markdown-it":"^15.2.1","marked":"^18.4.4"}}

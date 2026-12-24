@@ -1,6 +1,6 @@
 // Writes apps/edge/app/generated: the wasm as base64 modules, the JavaScript libraries it is
 // compared with, and the shared bench data. Edge projects hold text files of at most 512 KB each.
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 
@@ -46,12 +46,18 @@ const expand = {
   },
 };
 const entry = '\0js-libraries';
-const license = (n) => readFileSync(`${root}apps/demo/node_modules/${n}/${{ 'markdown-it': 'LICENSE', fuzzysort: 'LICENSE' }[n]}`, 'utf8').trim();
 const result = await build({
   configFile: false, logLevel: 'warn', root: `${root}apps/demo`,
   plugins: [{ name: 'entry', resolveId: (id) => (id.endsWith('js-libraries') ? entry : null), load: (id) => (id === entry ? "export { default as MarkdownIt } from 'markdown-it'; export { default as fuzzysort } from 'fuzzysort';" : null) }, expand],
   build: { write: false, minify: true, target: 'es2022', lib: { entry: 'js-libraries', formats: ['es'], fileName: 'js' } },
 });
-const { code } = (Array.isArray(result) ? result[0] : result).output[0];
+const { code, modules } = (Array.isArray(result) ? result[0] : result).output[0];
+// Every package that ended up in the bundle, dependencies included, keeps its license text.
+const folders = new Set(Object.keys(modules).map((id) => id.match(/^.*\/node_modules\/(?:@[^/]+\/)?[^/]+/)?.[0]).filter(Boolean));
+const licenses = [...folders].sort().map((dir) => {
+  const file = readdirSync(dir).find((f) => /^licen[sc]e/i.test(f));
+  if (!file) throw new Error(`${dir} has no license file`);
+  return `${dir.split('/node_modules/').pop()}\n${readFileSync(`${dir}/${file}`, 'utf8').replace(/\r/g, '').replaceAll('*/', '* /').trim()}`;
+});
 if (property.test(code)) throw new Error('a \\p{...} class survived');
-writeFileSync(`${out}js-libraries.js`, `${banner}/*! markdown-it\n${license('markdown-it')}\n\nfuzzysort\n${license('fuzzysort')}\n*/\n${code}`);
+writeFileSync(`${out}js-libraries.js`, `${banner}/*!\n${licenses.join('\n\n')}\n*/\n${code}`);

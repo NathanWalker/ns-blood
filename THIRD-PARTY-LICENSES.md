@@ -2,7 +2,7 @@
 
 The plugin binaries and WebAssembly contain code from [Blood](https://blood-lang.org), and
 `bench/data/markdown.json` holds text from its documentation. `apps/edge/app/generated/js-libraries.js`
-carries the licenses of markdown-it and fuzzysort itself.
+carries the licenses of the JavaScript libraries bundled into it.
 
 ## Blood
 
