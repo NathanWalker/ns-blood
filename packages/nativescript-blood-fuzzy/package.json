@@ -1,0 +1,12 @@
+{
+  "name": "nativescript-blood-fuzzy",
+  "version": "0.1.0",
+  "description": "Experimental NativeScript plugin whose core is written in Blood",
+  "license": "MIT",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": ["dist", "platforms"],
+  "scripts": { "build": "tsc -p tsconfig.json" },
+  "nativescript": { "platforms": { "ios": "9.1.0", "android": "9.1.0" } }
+}

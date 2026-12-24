@@ -1,0 +1,35 @@
+namespace nsfuzzy
+
+priv fn pack(lines: [str], mut starts: Vec<u32>, mut text: std.bytes.Bytes) {
+    for l in lines {
+        starts.push(text.len().to_u32())
+        text.push_str(l)
+        text.push_byte('\n')
+    }
+    starts.push(text.len().to_u32())
+}
+
+test "agrees with the package's own ranker" {
+    let lines: Vec<str> = ["src/app/main.ts", "README.md", "src/ui/list-view.ts", "docs/map.md", "Main.java", "müsli/map.ts", "", "src/app/main.test.ts", "domain/ai/n.ts"]
+    let starts: Vec<u32> = []
+    let text = std.bytes.Bytes.with_capacity(256)
+    pack(lines, mut starts, mut text)
+    for q in ["main", "map", "src ts", "m", "Main", "zzz", "", "lv", "müs", "app main test"] {
+        for limit in 1..=9 {
+            let m = fuzzy.Matcher.new(.Smart)
+            let want = m.rank_lines(q, lines, limit, .Fuzzy)
+            let got = search(q, starts, text.view_of(), limit)
+            assert got.len() == want.len()
+            for i in 0..got.len() {
+                assert got[i].index.to_u64() == want[i].index
+                assert got[i].score == want[i].score
+            }
+        }
+    }
+}
+
+test "positions are UTF-16 offsets" {
+    let out: [u32; 8] = [0; 8]
+    assert positions("map", "😀é/map", mut out) == 4
+    assert out[0] == 4 && out[1] == 5 && out[2] == 6
+}

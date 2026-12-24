@@ -1,0 +1,5 @@
+Package {
+    name: "nsfuzzy"
+    deps: [Dep { name: "fuzzy", source: .Blood }]
+    ffi: Ffi { symbols: ["napi_register_module_v1", "napi_*", "nsfz_*"] }
+}

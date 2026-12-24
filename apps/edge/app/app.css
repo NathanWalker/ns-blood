@@ -1,0 +1,11 @@
+.title { font-size: 26; font-weight: bold; margin: 8 16 4 16; }
+.tabs { margin: 8 16; selected-background-color: #f3b8c1; }
+.field { margin: 8 16; padding: 12; font-size: 18; border-radius: 10; border-width: 1; border-color: #99888888; }
+.status { margin: 0 16 8 16; color: #b3122b; font-size: 13; }
+.path { padding: 10 16; font-size: 14; }
+.html { margin: 16; }
+.go { margin: 16; padding: 14; border-radius: 12; background-color: #b3122b; color: #ffffff; font-size: 17; font-weight: bold; }
+.lap-title { margin: 12 16 0 16; font-size: 15; }
+.lap-verdict { margin: 2 16; font-size: 24; font-weight: bold; color: #b3122b; }
+.lap-times { margin: 0 16 8 16; font-size: 14; }
+.note { margin: 16; font-size: 13; opacity: 0.7; }

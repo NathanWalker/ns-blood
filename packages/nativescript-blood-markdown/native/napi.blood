@@ -1,0 +1,46 @@
+/// Node-API binding: JS sees `render(source, dialect) -> string`. Not part of the WebAssembly build.
+namespace nsmarkdown
+
+/// Node-API handles are opaque words. A status of 0 is `napi_ok`.
+extern service Napi {
+    fn args(env: u64, info: u64, mut argc: u64, @ptr mut argv: [u64], this: u64, data: u64) -> i32 = "napi_get_cb_info"
+    fn str_len(env: u64, v: u64, null: u64, zero: u64, mut len: u64) -> i32 = "napi_get_value_string_utf8"
+    fn str_read(env: u64, v: u64, mut buf: [u8], mut written: u64) -> i32 = "napi_get_value_string_utf8"
+    fn str_new(env: u64, s: [u8], mut out: u64) -> i32 = "napi_create_string_utf8"
+    fn i32_read(env: u64, v: u64, mut out: i32) -> i32 = "napi_get_value_int32"
+    fn fn_new(env: u64, name: std.ffi.CStr, len: u64, cb: std.ffi.CFn<fn(u64, u64) -> u64>, data: u64, mut out: u64) -> i32 = "napi_create_function"
+    fn set(env: u64, obj: u64, name: std.ffi.CStr, v: u64) -> i32 = "napi_set_named_property"
+    @c_symbol("nsmd_render") fn render_cb() -> std.ffi.CFn<fn(u64, u64) -> u64>
+}
+
+/// `render(source: string, dialect: number) -> string`.
+/// Returns NULL (JS `undefined`) when an argument has the wrong type.
+@c_fn("nsmd_render")
+fn render(env: u64, info: u64) -> u64 {
+    provide { Napi } {
+        let argv: [u64; 2] = [0, 0]
+        let argc: u64 = 2
+        if Napi.args(env, info, mut argc, mut argv, 0, 0) != 0 { return 0 }
+        let dialect: i32 = 0
+        let len: u64 = 0
+        if Napi.i32_read(env, argv[1], mut dialect) != 0 { return 0 }
+        if Napi.str_len(env, argv[0], 0, 0, mut len) != 0 { return 0 }
+        // One spare byte: Node-API always writes a NUL.
+        let src = std.bytes.Bytes.zeroed(len + 1)
+        if Napi.str_read(env, argv[0], mut src.slice_mut(0, len + 1), mut len) != 0 { return 0 }
+        let out = html(src.view_range(0, len), dialect)
+        let js: u64 = 0
+        if Napi.str_new(env, out.view_of(), mut js) != 0 { return 0 }
+        js
+    }
+}
+
+@export("napi_register_module_v1")
+pub fn register(env: u64, exports: u64) -> u64 {
+    provide { Napi } {
+        let f: u64 = 0
+        let _ = Napi.fn_new(env, c"render", 6, Napi.render_cb(), 0, mut f)
+        let _ = Napi.set(env, exports, c"render", f)
+        exports
+    }
+}

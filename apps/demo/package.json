@@ -1,0 +1,27 @@
+{
+  "name": "ns-blood-demo",
+  "main": "app/app.ts",
+  "version": "0.1.0",
+  "private": true,
+  "dependencies": {
+    "@leeoniya/ufuzzy": "1.0.19",
+    "@nativescript/core": "~9.2.0",
+    "@valor/nativescript-websockets": "^2.0.4",
+    "fuzzysort": "4.1.0",
+    "fzf": "0.5.2",
+    "markdown-it": "15.2.1",
+    "marked": "18.4.4",
+    "nativescript-blood-fuzzy": "file:../../packages/nativescript-blood-fuzzy",
+    "nativescript-blood-markdown": "file:../../packages/nativescript-blood-markdown"
+  },
+  "devDependencies": {
+    "@nativescript/android": "9.2.0",
+    "@nativescript/ios": "9.2.1",
+    "@nativescript/types": "~9.2.0",
+    "@nativescript/vite": "~8.4.1",
+    "acorn": "^8.0.0",
+    "nativescript": "~9.2.1",
+    "regexpu-core": "^6.0.0",
+    "typescript": "~6.0.0"
+  }
+}

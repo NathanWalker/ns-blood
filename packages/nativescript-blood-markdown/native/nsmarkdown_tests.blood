@@ -1,0 +1,15 @@
+namespace nsmarkdown
+
+priv fn gfm(s: str) -> str { std.text.from_utf8_lossy(html(s, 2).view_of()) }
+
+test "renders GFM tables, tasks and strikethrough" {
+    assert gfm("# Hi").contains("<h1")
+    assert gfm("- [x] done").contains("checkbox")
+    assert gfm("| a |\n|---|\n| b |").contains("<table>")
+    assert gfm("~~x~~").contains("<del>")
+}
+
+test "escapes raw HTML and refuses script URLs" {
+    assert !gfm("<script>alert(1)</script>").contains("<script>")
+    assert !gfm("[x](javascript:alert(1))").contains("javascript:")
+}

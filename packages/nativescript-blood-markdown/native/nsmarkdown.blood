@@ -1,0 +1,27 @@
+/// Markdown to HTML over Blood's `md` package. This file alone also builds to WebAssembly;
+/// `napi.blood` binds it to Node-API.
+namespace nsmarkdown
+
+pub fn options(dialect: i32) -> md.Options {
+    if dialect == 1 { md.Options.commonmark() } else if dialect == 2 { md.Options.gfm() } else { md.Options.plain() }
+}
+
+pub fn html(src: [u8], dialect: i32) -> md.Out {
+    let out = md.Out.new(src.len() + src.len() / 2)
+    let r = md.Renderer.html(options(dialect))
+    r.feed(src, mut out)
+    r.finish_into(mut out)
+    out
+}
+
+/// Writes the HTML to `out` when it fits. Returns its length plus one either way, so a caller
+/// whose buffer was too small knows what to allocate.
+@export("nsmd_html")
+pub fn html_into(src: [u8], dialect: i32, mut out: [u8]) -> i32 {
+    let made = html(src, dialect)
+    let bytes = made.view_of()
+    if bytes.len() <= out.len() {
+        for i in 0..bytes.len() { out[i] = bytes[i] }
+    }
+    (bytes.len() + 1).to_i32()
+}

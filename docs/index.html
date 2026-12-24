@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Blood in NativeScript plugins</title>
+<meta name="claude:search" content="Benchmark report and explainer on writing NativeScript plugins in the Blood programming language. Compares Blood Markdown and fuzzy search plugins with JavaScript libraries on iOS and Android, with a diagram of how a call crosses from JavaScript to native code, code samples and advice on when to use which. Crimson and white page with bar charts and an iOS/Android switch.">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#17080b);--ink:light-dark(#1c0a0e,#fbeef0);--red:light-dark(#b3122b,#a50f27);--tint:light-dark(#fde7ea,#2b0e14);--js:light-dark(#8f7a7e,#a38a8f);--bar:light-dark(#b3122b,#ff5a72);--line:light-dark(#e6d3d6,#47232a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+section{padding:56px 0}.in{max-width:1160px;margin:auto;padding:0 20px}
+.hero{background:var(--red);color:#fff;padding:56px 0 60px}.tint{background:var(--tint)}
+h1{font-size:clamp(32px,5.2vw,52px);line-height:1.05;font-weight:800;margin:0 0 18px;max-width:17em;text-wrap:balance}
+h2{font-size:clamp(26px,3.4vw,36px);line-height:1.1;font-weight:800;margin:0 0 12px;text-wrap:balance}
+h3{font-size:19px;margin:28px 0 8px}p{max-width:68ch;margin:0 0 14px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:36px}@media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}}
+.r{display:grid;grid-template-columns:7.2em minmax(0,1fr);gap:10px;align-items:center;margin:9px 0}
+.t{display:flex;align-items:center;gap:9px}.t i{display:block;height:24px;min-width:3px;background:var(--js);border-radius:2px}.b .t i{background:var(--bar)}.b{font-weight:600}.t span{white-space:nowrap;font-variant-numeric:tabular-nums}
+.hero .t i{background:#ffffff66;height:34px}.hero .b .t i{background:#fff}.hero .r{font-size:18px}
+.note{font-size:15px;opacity:.85}
+.seg{display:flex;gap:8px;margin:18px 0 8px}.seg button{font:600 16px "Schibsted Grotesk",system-ui,sans-serif;min-height:44px;padding:0 20px;border:2px solid var(--bar);background:none;color:var(--ink);border-radius:6px;cursor:pointer}.seg button[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+svg{display:block;width:100%;height:auto;color:var(--ink)}figure{margin:0}figcaption{font-size:15px;margin-top:8px}
+pre{background:var(--tint);padding:16px;border-radius:6px;font-size:14px;line-height:1.5;overflow-x:auto;margin:0 0 14px}.tint pre{background:var(--bg)}
+table{border-collapse:collapse;width:100%}td,th{text-align:left;vertical-align:top;padding:12px 14px 12px 0;border-bottom:1px solid var(--line)}
+li{margin:6px 0}a{color:inherit}
+@media(max-width:600px){section{padding:40px 0}.stack thead{display:none}.stack tr{display:block;padding:12px 0;border-bottom:1px solid var(--line)}.stack td{display:block;border:0;padding:3px 0}.stack td:first-child{font-weight:600}.stack td+td::before{content:attr(data-l) ": ";font-weight:600}}
+</style></head><body>
+<section class="hero"><div class="in"><h1>On iOS, a Blood plugin renders Markdown 60 times faster than JavaScript</h1>
+<p>Time to turn a 200 KB document into HTML inside a NativeScript app on iOS. At 60 frames a second, the app has 16.7 ms for everything it does between frames.</p>
+<div id="hero"></div>
+<p class="note">iOS simulator, NativeScript 9.2. Not yet measured on physical phones.</p></div></section>
+
+<section><div class="in"><h2>Why: iOS runs your JavaScript without a JIT</h2>
+<p>Apple doesn’t let ordinary apps generate machine code while they run, so V8 interprets JavaScript there. A TypeScript plugin that calls iOS or Android APIs is fine, because the platform does the work. A plugin whose work <em>is</em> the algorithm, such as parsing or searching, pays for every step.</p>
+<div class="two" style="margin-top:28px"><figure><svg viewBox="0 0 360 294" role="img" aria-label="TypeScript plugin: the JavaScript engine compares the query with 14,003 strings one by one"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs><g font-family="Schibsted Grotesk, system-ui, sans-serif" font-size="13"><text x="80" y="20" text-anchor="middle" fill="currentColor">JavaScript</text><text x="285" y="20" text-anchor="middle" fill="currentColor">Native code</text><path d="M190 8V290" stroke="currentColor" stroke-width="1.5" stroke-dasharray="3 5" opacity=".6"/><rect x="8" y="36" width="150" height="44" rx="5" fill="none" stroke="currentColor" stroke-width="1.5"/><text x="83.0" y="54.0" text-anchor="middle" fill="currentColor" font-weight="700">Keystroke</text><text x="83.0" y="72.0" text-anchor="middle" fill="currentColor" font-weight="400">viewts</text><path d="M83 80V112" fill="none" stroke="currentColor" stroke-width="1.8" marker-end="url(#ah)"/><rect x="8" y="114" width="150" height="84" rx="5" fill="#b3122b"/><text x="83.0" y="143.0" text-anchor="middle" fill="#fff" font-weight="700">Compare with</text><text x="83.0" y="161.0" text-anchor="middle" fill="#fff" font-weight="400">14,003 strings,</text><text x="83.0" y="179.0" text-anchor="middle" fill="#fff" font-weight="400">one by one</text><path d="M158 134C184 134 184 180 160 180" fill="none" stroke="currentColor" stroke-width="1.8" marker-end="url(#ah)"/><path d="M83 198V234" fill="none" stroke="currentColor" stroke-width="1.8" marker-end="url(#ah)"/><rect x="8" y="236" width="150" height="44" rx="5" fill="none" stroke="currentColor" stroke-width="1.5"/><text x="83.0" y="254.0" text-anchor="middle" fill="currentColor" font-weight="700">50 results</text><text x="83.0" y="272.0" text-anchor="middle" fill="currentColor" font-weight="400">10.3 ms (fuzzysort)</text><rect x="214" y="114" width="138" height="84" rx="5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="4 4"/><text x="283.0" y="152.0" text-anchor="middle" fill="currentColor" font-weight="700">Not involved</text><text x="283.0" y="170.0" text-anchor="middle" fill="currentColor" font-weight="400">in the search</text></g></svg><figcaption><b>TypeScript plugin.</b> Every comparison runs in the JavaScript engine, on the thread that draws your UI.</figcaption></figure>
+<figure><svg viewBox="0 0 360 294" role="img" aria-label="Blood plugin: one native call scans a packed list and returns 50 results"><defs><marker id="bh" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs><g font-family="Schibsted Grotesk, system-ui, sans-serif" font-size="13"><text x="80" y="20" text-anchor="middle" fill="currentColor">JavaScript</text><text x="285" y="20" text-anchor="middle" fill="currentColor">Native code</text><path d="M190 8V246" stroke="currentColor" stroke-width="1.5" stroke-dasharray="3 5" opacity=".6"/><rect x="8" y="36" width="150" height="44" rx="5" fill="none" stroke="currentColor" stroke-width="1.5"/><text x="83.0" y="54.0" text-anchor="middle" fill="currentColor" font-weight="700">Keystroke</text><text x="83.0" y="72.0" text-anchor="middle" fill="currentColor" font-weight="400">viewts</text><path d="M158 58H283V112" fill="none" stroke="currentColor" stroke-width="1.8" marker-end="url(#bh)"/><text x="222" y="50" text-anchor="middle" fill="currentColor">one call</text><rect x="214" y="114" width="138" height="66" rx="5" fill="#b3122b"/><text x="283.0" y="143.0" text-anchor="middle" fill="#fff" font-weight="700">Blood scans</text><text x="283.0" y="161.0" text-anchor="middle" fill="#fff" font-weight="400">compiled code</text><path d="M283 180V206H160" fill="none" stroke="currentColor" stroke-width="1.8" marker-end="url(#bh)"/><text x="222" y="200" text-anchor="middle" fill="currentColor">50 pairs</text><rect x="8" y="184" width="150" height="44" rx="5" fill="none" stroke="currentColor" stroke-width="1.5"/><text x="83.0" y="202.0" text-anchor="middle" fill="currentColor" font-weight="700">50 results</text><text x="83.0" y="220.0" text-anchor="middle" fill="currentColor" font-weight="400">0.41 ms</text><rect x="8" y="250" width="344" height="36" rx="5" fill="none" stroke="currentColor" stroke-width="1.5"/><text x="180.0" y="273.0" text-anchor="middle" fill="currentColor" font-weight="700">List packed once in memory that JavaScript owns</text><path d="M325 250V182" fill="none" stroke="currentColor" stroke-width="1.8" marker-end="url(#bh)"/><text x="320" y="236" text-anchor="end" fill="currentColor">reads</text></g></svg><figcaption><b>Blood plugin.</b> One call crosses over. Compiled code reads the packed list in place and hands back 50 pairs of numbers.</figcaption></figure></div></div></section>
+
+<section class="tint"><div class="in"><h2>Benchmarks against the libraries you’d actually use</h2>
+<p>Each bar is a median time, shorter is better. The search list is real file paths from open source repositories, and each figure averages six queries.</p>
+<div class="seg" role="group" aria-label="Platform"><button id="p-ios" aria-pressed="true">iOS</button><button id="p-android" aria-pressed="false">Android</button></div>
+<p id="say" aria-live="polite"></p>
+<div class="two"><div><h3>Markdown to HTML, 2 KB chat reply</h3><div id="m0"></div><h3>Markdown to HTML, 200 KB document</h3><div id="m2"></div></div>
+<div><h3>Fuzzy search, 14,003 paths</h3><div id="f0"></div><h3>Fuzzy search, 56,012 paths</h3><div id="f1"></div></div></div>
+<p class="note" style="margin-top:22px">uFuzzy needs reading with care: by default it doesn’t allow gaps, so it finds nothing for <code>viewts</code>, where the others find <code>tab-view.ts</code>. “With gaps” is its closest equivalent setting, and it still finds fewer matches.</p></div></section>
+
+<section><div class="in"><h2>What Blood does better than a TypeScript plugin</h2>
+<div class="two"><div><h3>Predictable speed on both platforms</h3><p>Blood took about the same time on iOS and Android. The JavaScript libraries were roughly 4 to 13 times slower on iOS than on Android.</p>
+<h3>It loads at all on iOS</h3><p>marked, fuzzysort, uFuzzy and fzf use <code>\p{…}</code> regular expressions. V8 on NativeScript iOS has no Unicode tables for them, so importing one unmodified stops the app at launch. We had to rewrite those expressions at build time to run this comparison.</p></div>
+<div><h3>One implementation, not two</h3><p>The usual native route is Swift plus Kotlin. Here one Blood file serves both, and NativeScript’s Node-API support loads it.</p>
+<h3>Mistakes stay contained</h3><p>We forced an integer overflow in a test plugin on both platforms. The call stopped, JavaScript got an empty result, and the app kept running. These plugins turn that into an error you can catch. Blood’s Markdown and search packages also declare that they use no files, network or C code.</p></div></div></div></section>
+
+<section class="tint"><div class="in"><h2>When to choose which</h2><table class="stack"><thead><tr><th>Your plugin mostly…</th><th>Choose</th><th>Because</th></tr></thead><tbody>
+<tr><td>Wraps a camera, map, sheet or other platform API</td><td data-l="Choose">TypeScript</td><td data-l="Because">NativeScript already calls those directly, with types and hot reload.</td></tr>
+<tr><td>Parses, searches, diffs or highlights lots of text</td><td data-l="Choose">Blood, as an experiment</td><td data-l="Because">This is where the gap is widest, above all on iOS.</td></tr>
+<tr><td>Runs short number loops</td><td data-l="Choose">Measure first</td><td data-l="Because">Averaging a million numbers was about 28 times faster in Blood on iOS, but about 3 times slower on Android, where the JIT compiles the loop.</td></tr>
+<tr><td>Does small jobs on small inputs</td><td data-l="Choose">TypeScript</td><td data-l="Because">A 2 KB reply takes under half a millisecond either way.</td></tr>
+<tr><td>Must ship to customers now</td><td data-l="Choose">TypeScript, Rust, or Swift and Kotlin</td><td data-l="Because">Rust fits the same design and is mature. Blood calls itself early pre-alpha and promises no compatibility before 1.0.</td></tr></tbody></table></div></section>
+
+<section><div class="in"><h2>How it works</h2><div class="two"><div><h3>1. The core is a few lines of Blood</h3><pre>pub fn html(src: [u8], dialect: i32) -> md.Out {
+    let out = md.Out.new(src.len() + src.len() / 2)
+    let r = md.Renderer.html(options(dialect))
+    r.feed(src, mut out)
+    r.finish_into(mut out)
+    out
+}</pre><p><code>md</code> is Blood’s own Markdown package. Around this sits about 60 lines of binding code that reads the JavaScript string and returns a new one.</p>
+<h3>2. One script builds every platform</h3><pre>scripts/build-native.sh packages/nativescript-blood-fuzzy \
+  nsfuzzy BloodFuzzy blood_fuzzy</pre><p>It makes an XCFramework for iOS and an AAR for Android, 0.3 to 0.7 MB per architecture. Both plugins built for every target in about 6 seconds.</p></div>
+<div><h3>3. The app sees ordinary TypeScript</h3><pre>import { render } from 'nativescript-blood-markdown';
+import { FuzzyIndex } from 'nativescript-blood-fuzzy';
+
+const html = render('**Hello**');
+
+const index = new FuzzyIndex(contacts, (c) => c.name);
+index.search('jsmi', 20); // [{ item, index, score }]</pre>
+<h3>4. The design rule: cross once</h3><p>Calls between JavaScript and native code cost time, so the list is packed once and each search is a single call. JavaScript owns that memory, so it is garbage collected like any object and there is nothing to free.</p></div></div></div></section>
+
+<section class="tint"><div class="in"><h2>What limits it today</h2><ul><li>iOS 17 and Android 9 (API 28) or later, arm64 only. 32-bit Android phones and Intel simulators need a JavaScript fallback.</li><li>Tested on an iOS simulator and an Android emulator on one Apple silicon Mac, with debug app builds and release Blood builds. Expect phones to be slower, and check the ratios there.</li><li>Rendered text matched markdown-it on all three test documents. Search results matched Blood’s own ranker in tests, and match counts agreed with a brute-force check.</li><li>Raw HTML in Markdown is escaped, so documents that rely on it will look different from marked.</li></ul></div></section>
+<script>{const D={"ios": {"md": [{"blood": 0.013, "marked": 0.284, "markdown-it": 0.35}, {"blood": 0.027, "marked": 1.308, "markdown-it": 2.092}, {"blood": 0.733, "marked": 44.447, "markdown-it": 54.024}], "fz": [{"blood": 0.41, "ufuzzy": 1.88, "ufuzzy-gaps": 4.39, "fuzzysort": 10.29, "fzf": 100.19}, {"blood": 1.76, "ufuzzy": 6.53, "ufuzzy-gaps": 18, "fuzzysort": 44.65, "fzf": 397.23}]}, "android": {"md": [{"blood": 0.014, "marked": 0.068, "markdown-it": 0.05}, {"blood": 0.025, "marked": 0.255, "markdown-it": 0.235}, {"blood": 0.636, "marked": 10.836, "markdown-it": 6.854}], "fz": [{"blood": 0.42, "ufuzzy": 0.4, "ufuzzy-gaps": 0.66, "fuzzysort": 1.03, "fzf": 9.28}, {"blood": 1.82, "ufuzzy": 1.47, "ufuzzy-gaps": 2.82, "fuzzysort": 4.62, "fzf": 31.72}]}};
+const $=i=>document.getElementById(i),N={blood:'Blood','ufuzzy-gaps':'uFuzzy, gaps',ufuzzy:'uFuzzy',fuzzysort:'fuzzysort',fzf:'fzf','markdown-it':'markdown-it',marked:'marked'};
+const f=v=>v<0.1?v.toFixed(3):v<10?v.toFixed(2):v.toFixed(0);
+const bars=(o)=>{const e=Object.entries(o),m=Math.max(...e.map(x=>x[1]));return e.map(([k,v])=>`<div class="r${k==='blood'?' b':''}"><div>${N[k]}</div><div class="t"><i style="width:calc((100% - 5.5em)*${v/m})"></i><span>${f(v)} ms</span></div></div>`).join('')};
+const say={ios:'On iOS, Blood wins every test. Only uFuzzy’s default mode comes within ten times of it.',android:'On Android, the JIT closes much of the gap. Blood still leads on Markdown, but uFuzzy’s default mode is level with it on search.'};
+const show=p=>{const d=D[p];$('m0').innerHTML=bars(d.md[0]);$('m2').innerHTML=bars(d.md[2]);$('f0').innerHTML=bars(d.fz[0]);$('f1').innerHTML=bars(d.fz[1]);$('say').textContent=say[p];for(const q of['ios','android'])$('p-'+q).setAttribute('aria-pressed',q===p)};
+$('hero').innerHTML=bars(D.ios.md[2]);$('p-ios').onclick=()=>show('ios');$('p-android').onclick=()=>show('android');show('ios')}</script></body></html>

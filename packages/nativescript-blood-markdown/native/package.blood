@@ -1,0 +1,5 @@
+Package {
+    name: "nsmarkdown"
+    deps: [Dep { name: "md", source: .Blood }]
+    ffi: Ffi { symbols: ["napi_register_module_v1", "napi_*", "nsmd_*"] }
+}

@@ -1,0 +1,8 @@
+node_modules/
+**/platforms/ios/build/
+apps/demo/platforms/
+apps/demo/hooks/
+.ns-vite-build
+packages/*/native/build/
+.blood/
+.DS_Store

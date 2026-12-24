@@ -1,0 +1,139 @@
+/// Ranking over Blood's `fuzzy` package. The exports take plain memory, so this file alone also
+/// builds to WebAssembly; `napi.blood` binds them to Node-API.
+///
+/// The caller owns every buffer. An index is one buffer: `count + 1` little-endian `u32` line
+/// starts, then the lines as UTF-8, each ended by `\n`. Nothing here outlives a call.
+namespace nsfuzzy
+
+@derive(Copy)
+struct Hit { index: u32, score: i64, len: u64 }
+
+/// Score descending, then the shorter line, then input order.
+fn better(a: Hit, b: Hit) -> bool {
+    if a.score != b.score { return a.score > b.score }
+    if a.len != b.len { return a.len < b.len }
+    a.index < b.index
+}
+
+fn keep(mut top: Vec<Hit>, hit: Hit, limit: u64) {
+    if top.len() == limit {
+        if !better(hit, top[limit - 1]) { return }
+        top.truncate(limit - 1)
+    }
+    let at = top.len()
+    top.push(hit)
+    while at > 0 && better(hit, top[at - 1]) {
+        top[at] = top[at - 1]
+        at -= 1
+    }
+    top[at] = hit
+}
+
+/// The line whose text starts at `at`, searching `starts[from..]`.
+fn line_at(starts: [u32], from: u64, at: u64) -> u64 {
+    let lo = from
+    let hi = starts.len() - 1
+    while lo < hi {
+        let mid = (lo + hi) / 2
+        if starts[mid].to_u64() < at { lo = mid + 1 } else { hi = mid }
+    }
+    lo
+}
+
+fn words(query: [u8]) -> Vec<(u64, u64)> {
+    let out: Vec<(u64, u64)> = []
+    let at: u64 = 0
+    while at < query.len() {
+        while at < query.len() && query[at] <= 32 { at += 1 }
+        let from = at
+        while at < query.len() && query[at] > 32 { at += 1 }
+        if at > from { out.push((from, at)) }
+    }
+    out
+}
+
+/// The best `limit` lines. Every whitespace-separated word must match; scores add.
+pub fn search(query: [u8], starts: [u32], text: [u8], limit: u64) -> Vec<Hit> {
+    let top: Vec<Hit> = []
+    let terms = words(query)
+    let count = starts.len() - 1
+    if limit == 0 || count == 0 { return top }
+    if terms.len() == 0 {
+        for i in 0..count {
+            let len = (starts[i + 1] - starts[i]).to_u64() - 1
+            keep(mut top, Hit { index: i.to_u32(), score: 0, len }, limit)
+        }
+        return top
+    }
+    let m = fuzzy.Matcher.new(.Smart)
+    let first = query[terms[0].0..terms[0].1]
+    let hits: Vec<fuzzy.ScanHit> = []
+    let _ = m.scan_ascii_records(first, text, 0, text.len(), '\n', fuzzy.fold_of(.Smart, first), .Score, 0, 0, 0, mut hits)
+    let line: u64 = 0
+    for h in hits {
+        let len = h.len_cr / 2
+        let score = h.score
+        let ok = true
+        for t in 1..terms.len() {
+            if ok {
+                match m.score_only(query[terms[t].0..terms[t].1], text[h.start..h.start + len]) {
+                    .Some(s) => score += s
+                    .None => ok = false
+                }
+            }
+        }
+        if ok && (top.len() < limit || score >= top[limit - 1].score) {
+            line = line_at(starts, line, h.start)
+            keep(mut top, Hit { index: line.to_u32(), score, len }, limit)
+        }
+    }
+    top
+}
+
+/// Fills `starts` from the `\n` bytes in `text`. 1 on success; a trap reads as 0.
+@export("nsfz_index")
+pub fn index(mut starts: [u32], text: [u8]) -> i32 {
+    let at: u64 = 0
+    for i in 0..starts.len() - 1 {
+        starts[i] = at.to_u32()
+        at = std.bytes.find_byte(text, at, text.len(), '\n') + 1
+    }
+    starts[starts.len() - 1] = at.to_u32()
+    1
+}
+
+/// Writes `(index, score)` pairs to `out`. Returns the number of pairs plus one, so a trap,
+/// which reads as 0 across the C ABI, never looks like "no matches".
+@export("nsfz_rank")
+pub fn rank(query: [u8], starts: [u32], text: [u8], mut out: [u32]) -> i32 {
+    let top = search(query, starts, text, out.len() / 2)
+    for i in 0..top.len() {
+        out[i * 2] = top[i].index
+        out[i * 2 + 1] = std.num.clamp(top[i].score, 0, 2147483647).to_u32()
+    }
+    (top.len() + 1).to_i32()
+}
+
+/// Writes the UTF-16 offsets of the matched characters, for highlighting. Count plus one.
+@export("nsfz_positions")
+pub fn positions(query: [u8], line: [u8], mut out: [u32]) -> i32 {
+    let m = fuzzy.Matcher.new(.Smart)
+    let hit: Vec<bool> = []
+    for _i in 0..line.len() { hit.push(false) }
+    for w in words(query) {
+        if m.match_indices(query[w.0..w.1], line) is .Some(found) {
+            for p in found.positions { hit[p] = true }
+        }
+    }
+    let n: u64 = 0
+    let unit: u32 = 0
+    for i in 0..line.len() {
+        let b = line[i]
+        // Continuation bytes belong to the character already counted.
+        if b < 128 || b >= 192 {
+            if hit[i] && n < out.len() { out[n] = unit; n += 1 }
+            unit += if b >= 240 { 2 } else { 1 }
+        }
+    }
+    (n + 1).to_i32()
+}
