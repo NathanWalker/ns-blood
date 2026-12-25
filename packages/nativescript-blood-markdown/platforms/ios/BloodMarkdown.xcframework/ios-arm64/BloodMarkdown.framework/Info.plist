@@ -3,5 +3,5 @@
 <plist version="1.0"><dict>
 <key>CFBundleExecutable</key><string>BloodMarkdown</string><key>CFBundleIdentifier</key><string>org.nativescript.blood.BloodMarkdown</string>
 <key>CFBundlePackageType</key><string>FMWK</string><key>CFBundleShortVersionString</key><string>0.1.0</string>
-<key>CFBundleVersion</key><string>1</string><key>MinimumOSVersion</key><string>17.0</string>
+<key>CFBundleVersion</key><string>1</string><key>MinimumOSVersion</key><string>17.4</string>
 </dict></plist>

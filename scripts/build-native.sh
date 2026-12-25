@@ -8,7 +8,7 @@ MAC_ONLY=; [ "${1:-}" != --mac ] || { MAC_ONLY=1; shift; }
 HERE=$(cd "$(dirname "$0")" && pwd); PLUGIN=$(cd "$1" && pwd); PKG=$2; FW=$3; ADDON=$4
 [ -n "$MAC_ONLY" ] || : "${ANDROID_NDK_HOME:?}" "${NS_ANDROID_AAR:?}"
 OUT="$PLUGIN/native/build"; mkdir -p "$OUT"; cd "$PLUGIN/native"
-IOS_MIN=17.0
+IOS_MIN=17.4
 
 lib() { blood build "$PKG" --release --db "$OUT/db-$1" --emit staticlib --target "$1" -o "$OUT/$1.a"; }
 
@@ -33,6 +33,8 @@ framework() { # blood target, sdk, clang triple
     -Wl,-force_load,"$OUT/$1.a" -framework Foundation -Wl,-dead_strip -Wl,-exported_symbol,_napi_register_module_v1 \
     -install_name "@rpath/$FW.framework/$FW" -o "$d/$FW"
   xcrun strip -x "$d/$FW"
+  # App Review rejects private symbols, and Blood's runtime has imported these before.
+  if nm -u "$d/$FW" | grep -E '___ulock_|___getdirentries64'; then echo "$FW imports private Apple symbols" >&2; return 1; fi
   cat > "$d/Info.plist" <<P
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">

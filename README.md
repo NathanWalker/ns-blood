@@ -25,7 +25,8 @@ API doesn't notice. A plugin whose work is the algorithm itself, such as parsing
 \* By default uFuzzy allows no gaps inside a word, so it finds nothing for `viewts`. With gaps on it
 takes 4.4 ms and 18 ms on iOS, and still finds fewer matches.
 
-Measured on an iOS simulator and an Android emulator on one Apple silicon Mac, not on phones.
+Measured on an iOS simulator and an Android emulator on one Apple silicon Mac, not on phones. These
+times are from Blood 0.0.21. The binaries here are built with 0.0.23 and perform about the same.
 `docs/index.html` has every result.
 
 **Use TypeScript instead** when the plugin wraps platform APIs, when inputs are small, or when it has
@@ -50,7 +51,7 @@ An index is a snapshot: make a new one when the list changes.
 ## Requirements
 
 - NativeScript runtimes 9.1 or later, for Node-API
-- iOS 17 or later: set `IPHONEOS_DEPLOYMENT_TARGET = 17.0` in `build.xcconfig`
+- iOS 17.4 or later: set `IPHONEOS_DEPLOYMENT_TARGET = 17.4` in `build.xcconfig`
 - Android 9 or later: set `minSdkVersion 28` in `app.gradle`
 - arm64 only. 32-bit Android phones and Intel simulators need a JavaScript fallback.
 
@@ -101,7 +102,7 @@ Homebrew's `llvm` and `lld`, with `BLOOD_CC=/opt/homebrew/opt/llvm/bin/clang`. I
 
 ## Build
 
-You need `blood` 0.0.21, Xcode, the Android NDK, and `nativescript-optimized.aar` from the
+You need `blood` 0.0.23, Xcode, the Android NDK, and `nativescript-optimized.aar` from the
 `@nativescript/android` package.
 
 ```sh
